@@ -105,7 +105,20 @@ int main( void )
 		hal_rnd_addEntropy();
 #endif
 
-		if( header[0] ==CLA_PROP ) {
+		/* Only the version command is available under the diagnostic CLA. */
+		if (header[0] == 0x80 && header[1] == 0xca) {
+			static const char version[] = "LEIA-FUNC-01";
+			if (header[2] || header[3]) {
+				sw_set(0x6a86);
+			} else if (header[4] != sizeof(version) - 1) {
+				sw_set(0x6c00 | (sizeof(version) - 1));
+			} else {
+				t0_sendAck();
+				for (i = 0; i < sizeof(version) - 1; i++)
+					hal_io_sendByteT0(version[i]);
+				sw_set(SW_OK);
+			}
+		} else if( header[0] ==CLA_PROP ) {
 			switch( header[1] ) {
 #if CONF_WITH_TESTCMDS==1
 			case INS_WRITE:
